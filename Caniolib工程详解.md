@@ -37,20 +37,38 @@
 
 具体而言，
 **CanopenSocket模块刷新输出数据的过程：**
+
 1. 将pOSigShMemory（PLC的输出）中的数据，按着OD结构，映射到ODE_Write_Signal_Output当中；
+
 2. 将ODE_Write_Signal_Output[i]当中的8字节数据，映射到CO_TPDO(i)当中；
+
 3. 将CO_TPDO(i)当中的8字节数据，按着TPDO报文进行组包，放到发送缓冲区Send_Buf当中，进行发送。
+
 
 **CanopenSocket模块刷新输入数据的过程：**
 1. 在CoDrvier.cpp当中，完成了对CO_RXCAN[i]的填充（也即，接收RPDO数据）
+
 memcpy((void*)&CO_RXCAN[i].Data, (void*)&Revc_Data_Temp_Buf[i_Temp][5], DLC);
+
 2. 在User_Process2msIsr_Cli函数或者User_Process2msIsr函数当中，将CO_RPDO(i)当中的数据映射到ODE_Read_Signal_Input当中；
+
 ODE_Read_Signal_Input[i].DWORD32[0] = CO_RPDO(i).DWORD32[0];
+
 ODE_Read_Signal_Input[i].DWORD32[1] = CO_RPDO(i).DWORD32[1];
+
 3. 在User_SigRefreshInput当中，将ODE_Read_Signal_Input结构体当中的数据映射到pISigShMemory（PLC的输入）当中；
+
 memcpy((unsigned char *)pISigShMemory->area + Off, (unsigned char *)&(ODE_Read_Signal_Input[i]), Num) 。
 
+
 **在CanopenMcp模块当中，Canopen与PLC IO是如何传递数据的：**
+
 通过Can_SendMsg函数，将报文直接写入相应的Can寄存器，然后传输。
+
 Can_SendMsg(CO_TXCAN + INDEX, INDEX)。
+
 通过接收中断函数CO_CANrxTxErrIsr()，直接从can寄存器中读取相应的8字节数据，保存到canisr.Data当中。
+
+
+
+
