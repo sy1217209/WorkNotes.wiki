@@ -1,0 +1,2 @@
+- Welcome to the WorkNotes wiki!
+- About Indexes
