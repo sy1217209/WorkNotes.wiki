@@ -1,7 +1,10 @@
 
-本月工作主要是学习Caniolib项目，该项目主要完成的功能有主从站数据驱动模块canopen_socket、机器人手持盒驱动模块canopen_mcp，以及这两个模块的监控。
+本月工作主要是学习Caniolib项目，该项目主要完成的功能有主从站数据驱动模块`canopen_socket`、机器人手持盒驱动模块`canopen_mcp`，以及这两个模块的监控。
+
 整个工程主要分成了四个部分，分别是：Canopen协议类，主要完成Canopen对象字典的定义与处理；CanopenMag类，主要完成对Canopen对象的管理；CoDriver类，主要完成Can_Mcp和Can_Socket两种通讯的驱动；PLC库类，主要完成PLC IO接口的驱动以及对通讯的监控功能。
+
 在整个Canopen应用当中，总共有四种共享内存区，分别是pI_IO, pO_IO, SHM_STA_MCP, SHM_STA_SOCKET。
+
 在PLC中我们能够根据地址去读取数据和写数据，数据之所以能够存在于相关地址上和从地址上将数据送出去，就是因为PLC的IO驱动帮我们在PLC内核与“外设”之间搬运了数据。在该项目中，pI_IO, pO_IO分别用于Canio驱动当中的PLC输入信号和输出信号。数据从主站PLC的输出端，到从站的输入端，经历了四个环节：p1, m_pO_IO, m_pI_IO, p0。拿主站的输出数据来说，PLC输出端O对应着一个数据结构p1，这里面包含了所有输出数据的信息，而且这个数据结构是根据PLC输出端的类型和数目由系统”自动定义”的。PLC输出驱动的作用就是，将p1当中的数据，解析后搬运到共享内存m_pO_IO当中。Canopen总线的作用就是，将m_pO_IO中的数据由主站搬运到从站的canopen输入数据结构m_pI_IO当中。从站PLC输入驱动的作用就是，将canopen搬运来的m_pI_IO当中的数据，解析到与PLC输入端I对应的数据结构p0当中。
 在PLC当中之所以能够调用监控库对两个模块的节点进行数据监控，就是因为有SHM_STA_MCP, SHM_STA_SOCKET的缘故。前者用于在PLC当中监控can节点状态时的状态共享缓存，后者用于在PLC当中监控主从节点时的状态共享缓存。
 为了完成在PLC当中对Can节点或者主从节点Socket通信状态的监控，做了如下工作：
