@@ -1,3 +1,5 @@
+参考资料：[点击查看](https://www.cnblogs.com/liushui-sky/p/5609535.html)
+
 ## 什么是socket？
 你经常听到人们谈论着 `socket`，或许你还不知道它的确切含义。
 
