@@ -1,1 +1,2 @@
-注脚测试
+- [前一节：None]()
+- [后一节：Internet 套接字的两种类型](https://github.com/sy1217209/WorkNotes/wiki/Internet-%E5%A5%97%E6%8E%A5%E5%AD%97%E7%9A%84%E4%B8%A4%E7%A7%8D%E7%B1%BB%E5%9E%8B)
