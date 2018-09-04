@@ -11,4 +11,4 @@
 - [本机转换](https://github.com/sy1217209/WorkNotes/wiki/%E6%9C%AC%E6%9C%BA%E8%BD%AC%E6%8D%A2)
 - [IP 地址和如何处理它们](https://github.com/sy1217209/WorkNotes/wiki/IP-%E5%9C%B0%E5%9D%80%E5%92%8C%E5%A6%82%E4%BD%95%E5%A4%84%E7%90%86%E5%AE%83%E4%BB%AC)
 - [socket 函数](https://github.com/sy1217209/WorkNotes/wiki/socket-%E5%87%BD%E6%95%B0)
-
+- [socket通信背景知识](https://github.com/sy1217209/WorkNotes/wiki/socket%E9%80%9A%E4%BF%A1%E8%83%8C%E6%99%AF%E7%9F%A5%E8%AF%86)
