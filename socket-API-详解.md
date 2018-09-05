@@ -181,3 +181,302 @@ buf -- 接收缓冲区的基地址；
 len -- 以字节计算的接收缓冲区长度；
 
 flags -- 一般情况下置为0。
+
+---
+
+## sendto()
+原型：int sendto(int sockfd, const void *msg, int len, unsigned int flags, const struct sockaddr *dst_addr, int addrlen)
+
+功能描述：用于非可靠连接(UDP)的数据发送，因为UDP方式未建立连接socket，因此需要制定目的协议地址。
+
+当本地与不同目的地址通信时，只需指定目的地址，可使用同一个UDP套接口描述符sockfd，而TCP要预先建立连接，每个连接都会产生不同的套接口描述符，体现在：客户端要使用不同的fd进行connect，服务端每次accept产生不同的fd。
+
+因为UDP没有真正的发送缓冲区，因为是不可靠连接，不必保存应用进程的数据拷贝，应用进程中的数据在沿协议栈向下传递时，以某种形式拷贝到内核缓冲区，当数据链路层把数据传出后就把内核缓冲区中数据拷贝删除。因此它不需要一个发送缓冲区。写UDP套接口的sendto/write返回表示应用程序的数据或数据分片已经进入链路层的输出队列，如果输出队列没有足够的空间存放数据，将返回错误ENOBUFS.
+
+参数解释：
+
+sockfd -- 发送端套接字描述符（非监听描述符）；
+
+msg -- 待发送数据的缓冲区；
+
+len -- 待发送数据的字节长度；
+
+flags -- 一般情况下置为0；
+
+dst_addr -- 数据发送的目的地址；
+
+addrlen -- 地址长度。
+
+---
+
+
+## recvfrom()
+
+原型：int recvfrom(int sockfd, void *buf, size_t len, int flags, struct sockaddr *src_addr, int*fromlen)
+
+功能描述：用于非可靠连接(UDP)的数据接收。
+
+参数解释：
+
+sockfd -- 接收端套接字描述；
+
+buf -- 用于接收数据的应用缓冲区地址；
+
+len -- 指名缓冲区大小；
+
+flags -- 通常为0；
+
+src_addr -- 数据来源端的地址；
+
+fromlen -- 作为输入时，fromlen常置为sizeof(struct sockaddr)；当输出时，fromlen包含实际存入buf中的数据字节数。
+
+
+---
+
+## TCP历程
+1个TCP类型的socket通信源码，运行域Windows平台。
+
+**服务器端源码**
+
+```c++
+#include "stdafx.h"
+#include <stdio.h>
+#include <winsock2.h>
+
+#pragma comment(lib,"ws2_32.lib")
+
+int main(int argc, char* argv[])
+{
+    //初始化WSA
+    WORD sockVersion = MAKEWORD(2,2);
+    WSADATA wsaData;
+    if(WSAStartup(sockVersion, &wsaData)!=0)
+    {
+        return 0;
+    }
+
+    //创建套接字
+    SOCKET slisten = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if(slisten == INVALID_SOCKET)
+    {
+        printf("socket error !");
+        return 0;
+    }
+
+    //绑定IP和端口
+    sockaddr_in sin;
+    sin.sin_family = AF_INET;
+    sin.sin_port = htons(8888);
+    sin.sin_addr.S_un.S_addr = INADDR_ANY; 
+    if(bind(slisten, (LPSOCKADDR)&sin, sizeof(sin)) == SOCKET_ERROR)
+    {
+        printf("bind error !");
+    }
+
+    //开始监听
+    if(listen(slisten, 5) == SOCKET_ERROR)
+    {
+        printf("listen error !");
+        return 0;
+    }
+
+    //循环接收数据
+    SOCKET sClient;
+    sockaddr_in remoteAddr;
+    int nAddrlen = sizeof(remoteAddr);
+    char revData[255]; 
+    while (true)
+    {
+        printf("等待连接...\n");
+        sClient = accept(slisten, (SOCKADDR *)&remoteAddr, &nAddrlen);
+        if(sClient == INVALID_SOCKET)
+        {
+            printf("accept error !");
+            continue;
+        }
+        printf("接受到一个连接：%s \r\n", inet_ntoa(remoteAddr.sin_addr));
+        
+        //接收数据
+        int ret = recv(sClient, revData, 255, 0);        
+        if(ret > 0)
+        {
+            revData[ret] = 0x00;
+            printf(revData);
+        }
+
+        //发送数据
+        char * sendData = "你好，TCP客户端！\n";
+        send(sClient, sendData, strlen(sendData), 0);
+        closesocket(sClient);
+    }
+    
+    closesocket(slisten);
+    WSACleanup();
+    return 0;
+}
+
+```
+
+**客户端源码**：
+
+```c++
+#include "stdafx.h"
+#include <WINSOCK2.H>
+#include <STDIO.H>
+
+#pragma  comment(lib,"ws2_32.lib")
+
+
+int main(int argc, char* argv[])
+{
+    WORD sockVersion = MAKEWORD(2,2);
+    WSADATA data; 
+    if(WSAStartup(sockVersion, &data) != 0)
+    {
+        return 0;
+    }
+
+    SOCKET sclient = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if(sclient == INVALID_SOCKET)
+    {
+        printf("invalid socket !");
+        return 0;
+    }
+
+    sockaddr_in serAddr;
+    serAddr.sin_family = AF_INET;
+    serAddr.sin_port = htons(8888);
+    serAddr.sin_addr.S_un.S_addr = inet_addr("127.0.0.1"); 
+    if (connect(sclient, (sockaddr *)&serAddr, sizeof(serAddr)) == SOCKET_ERROR)
+    {
+        printf("connect error !");
+        closesocket(sclient);
+        return 0;
+    }
+    char * sendData = "你好，TCP服务端，我是客户端!\n";
+    send(sclient, sendData, strlen(sendData), 0);
+
+    char recData[255];
+    int ret = recv(sclient, recData, 255, 0);
+    if(ret > 0)
+    {
+        recData[ret] = 0x00;
+        printf(recData);
+    }
+    closesocket(sclient);
+    WSACleanup();
+    return 0;
+}
+
+```
+
+
+## UDP例程
+
+**服务器端源码**：
+```c++
+#include "stdafx.h"
+#include <stdio.h>
+#include <winsock2.h>
+
+#pragma comment(lib, "ws2_32.lib") 
+
+int main(int argc, char* argv[])
+{
+    WSADATA wsaData;
+    WORD sockVersion = MAKEWORD(2,2);
+    if(WSAStartup(sockVersion, &wsaData) != 0)
+    {
+        return 0;
+    }
+
+    SOCKET serSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP); 
+    if(serSocket == INVALID_SOCKET)
+    {
+        printf("socket error !");
+        return 0;
+    }
+
+    sockaddr_in serAddr;
+    serAddr.sin_family = AF_INET;
+    serAddr.sin_port = htons(8888);
+    serAddr.sin_addr.S_un.S_addr = INADDR_ANY;
+    if(bind(serSocket, (sockaddr *)&serAddr, sizeof(serAddr)) == SOCKET_ERROR)
+    {
+        printf("bind error !");
+        closesocket(serSocket);
+        return 0;
+    }
+    
+    sockaddr_in remoteAddr;
+    int nAddrLen = sizeof(remoteAddr); 
+    while (true)
+    {
+        char recvData[255];  
+        int ret = recvfrom(serSocket, recvData, 255, 0, (sockaddr *)&remoteAddr, &nAddrLen);
+        if (ret > 0)
+        {
+            recvData[ret] = 0x00;
+            printf("接受到一个连接：%s \r\n", inet_ntoa(remoteAddr.sin_addr));
+            printf(recvData);            
+        }
+
+        char * sendData = "一个来自服务端的UDP数据包\n";
+        sendto(serSocket, sendData, strlen(sendData), 0, (sockaddr *)&remoteAddr, nAddrLen);    
+
+    }
+    closesocket(serSocket); 
+    WSACleanup();
+    return 0;
+}
+
+```
+
+**客户端源码**：
+
+```c++
+#include "stdafx.h"
+#include <stdio.h>
+#include <winsock2.h>
+
+#pragma comment(lib, "ws2_32.lib") 
+
+int main(int argc, char* argv[])
+{
+    WORD socketVersion = MAKEWORD(2,2);
+    WSADATA wsaData; 
+    if(WSAStartup(socketVersion, &wsaData) != 0)
+    {
+        return 0;
+    }
+    SOCKET sclient = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    
+    sockaddr_in sin;
+    sin.sin_family = AF_INET;
+    sin.sin_port = htons(8888);
+    sin.sin_addr.S_un.S_addr = inet_addr("127.0.0.1");
+    int len = sizeof(sin);
+    
+    char * sendData = "来自客户端的数据包.\n";
+    sendto(sclient, sendData, strlen(sendData), 0, (sockaddr *)&sin, len);
+
+    char recvData[255];     
+    int ret = recvfrom(sclient, recvData, 255, 0, (sockaddr *)&sin, &len);
+    if(ret > 0)
+    {
+        recvData[ret] = 0x00;
+        printf(recvData);
+    }
+
+    closesocket(sclient);
+    WSACleanup();
+    return 0;
+}
+
+```
+
+
+参考资料：[点击查看](https://www.cnblogs.com/yuqiao/p/5786427.html)
+
+
+
