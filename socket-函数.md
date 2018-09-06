@@ -31,7 +31,7 @@ int bind(int sockfd, struct sockaddr *my_addr, int addrlen);
 - sockfd 是调用socket 返回的文件描述符。
 - my_addr 是指向数据结构struct sockaddr 的指针，它保存你的地址(即端口和 IP 地址) 信息。 
 - addrlen 设置为sizeof(struct sockaddr)。 
-
+- 返回值：成功返回0，失败返回-1
 简单得很不是吗? 再看看例子： 
 ```c++
 #include <string.h>
